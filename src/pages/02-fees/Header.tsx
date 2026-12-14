@@ -1,8 +1,52 @@
+import { useEffect, useState } from "react";
 import warn from "../../assets/warning.svg";
 import grad from "../../assets/grad.svg";
-import { GoLock } from "react-icons/go";
+import { paymentsService } from "../../services/paymentsService";
 
-const Header = () => (
+const Header = () => {
+  const [amount, setAmount] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("reference") ?? params.get("trxref");
+    if (!reference) return;
+
+    void paymentsService
+      .verifyPayment(reference)
+      .then((result) => {
+        setMessage(result.status === "success" ? "Payment confirmed successfully." : "Payment was not successful.");
+        window.history.replaceState({}, "", window.location.pathname);
+      })
+      .catch((error: unknown) => {
+        setMessage(error instanceof Error ? error.message : "Unable to verify payment.");
+      })
+      .finally(() => setIsProcessing(false));
+  }, []);
+
+  const handlePayment = async () => {
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount < 100) {
+      setMessage("Enter an amount of at least ₦100.");
+      return;
+    }
+
+    setIsProcessing(true);
+    setMessage(null);
+    try {
+      const session = await paymentsService.createCheckoutSession({
+        amount: numericAmount,
+        callbackUrl: `${window.location.origin}/fees`,
+      });
+      window.location.assign(session.authorizationUrl);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to start payment.");
+      setIsProcessing(false);
+    }
+  };
+
+  return (
   <>
     <div className="relative h-25 w-full overflow-hidden bg-[#122354]">
       <div className="flex items-center justify-center pt-15">
@@ -18,10 +62,10 @@ const Header = () => (
         />
         <div className="flex flex-col ml-2 min-w-0">
           <p className="font-semibold text-[10px] sm:text-xs text-[#956007]">
-            Billing is not connected
+            Secure Paystack payment
           </p>
           <p className="font-normal text-[10px] sm:text-xs text-[#726F6F] mt-1">
-            Your school has not provided fee or deadline information here.
+            Enter an amount, then complete checkout on Paystack.
           </p>
         </div>
       </div>
@@ -60,22 +104,36 @@ const Header = () => (
           Payment Options
         </h2>
         <div className="rounded-[10px] border border-[#E9EBF8] bg-white p-4">
-          <p className="text-[12px] text-[#726F6F]">
-            Payment processing is not connected. No payment can be made from
-            this page.
-          </p>
+          <label htmlFor="paymentAmount" className="block text-[12px] font-medium text-[#726F6F]">
+            Amount (₦)
+          </label>
+          <input
+            id="paymentAmount"
+            type="number"
+            inputMode="decimal"
+            min="100"
+            step="0.01"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            placeholder="Enter amount"
+            className="mt-2 h-12 w-full rounded-[8px] border border-[#D8DCEA] px-3 text-[14px] outline-none focus:border-[#122354]"
+          />
+          {message && (
+            <p className="mt-3 text-[12px] text-[#956007]" role="status">{message}</p>
+          )}
         </div>
         <button
           type="button"
-          disabled
-          className="flex items-center justify-center gap-2 w-full h-12.75 rounded-[10px] mt-4 bg-[#F59E0B] opacity-40 cursor-not-allowed text-white font-semibold text-[14px]"
+          onClick={() => void handlePayment()}
+          disabled={isProcessing}
+          className="flex items-center justify-center gap-2 w-full h-12.75 rounded-[10px] mt-4 bg-[#F59E0B] disabled:opacity-60 text-white font-semibold text-[14px]"
         >
-          <GoLock aria-hidden="true" />
-          Payment unavailable
+          {isProcessing ? "Processing…" : "Pay with Paystack"}
         </button>
       </div>
     </div>
   </>
-);
+  );
+};
 
 export default Header;
