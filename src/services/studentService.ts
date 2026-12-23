@@ -1,3 +1,5 @@
+import { isSupabaseConfigured, supabase } from "../lib/supabase";
+
 export interface StudentVerificationRequest {
   schoolName: string;
   matricNumber: string;
@@ -33,7 +35,37 @@ export const studentService: StudentVerificationService = {
       throw new Error("School, matric number, and date of birth are required.");
     }
 
-    // Verification must be performed by a trusted server, never by querying the private registry from the browser.
-    return { status: "not_configured" };
+    if (!supabase || !isSupabaseConfigured) {
+      return { status: "not_configured" };
+    }
+
+    const { data, error } = await supabase.rpc("verify_student_record", {
+      p_school_name: request.schoolName,
+      p_matric_number: request.matricNumber,
+      p_date_of_birth: request.dateOfBirth,
+    });
+
+    if (error) {
+      if (error.code === "PGRST202" || error.message.includes("schema cache")) {
+        return { status: "not_configured" };
+      }
+      throw error;
+    }
+
+    const match = Array.isArray(data) ? data[0] : null;
+    if (!match) {
+      return { status: "not_found" };
+    }
+
+    return {
+      status: "verified",
+      student: {
+        fullName: match.full_name,
+        matricNumber: match.matric_number,
+        department: match.department,
+        faculty: match.faculty,
+        level: match.level,
+      },
+    };
   },
 };

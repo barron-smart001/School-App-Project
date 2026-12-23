@@ -18,9 +18,7 @@ const VerifyStudent = () => {
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [student, setStudent] = useState<StudentRecord | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState(
-    "Student verification is not configured yet. No student record will be treated as verified.",
-  );
+  const [message, setMessage] = useState("");
   const navigate = useNavigate();
   const dateInputRef = useRef<HTMLInputElement>(null);
   const [displayDate, setDisplayDate] = useState("");
@@ -155,14 +153,6 @@ const VerifyStudent = () => {
             school record
           </p>
         </div>
-
-        <p
-          className="mt-4 rounded-[10px] border border-[#FBD79B] bg-[#FEF5E7] px-3 py-2 text-[12px] text-[#956007]"
-          role="status"
-        >
-          Student verification is not configured yet. No student record will be
-          treated as verified.
-        </p>
 
         <div className="gap-y-2.5">
           <label className="flex flex-col mt-5 gap-y-1.25">
