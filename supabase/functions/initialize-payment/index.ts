@@ -30,7 +30,7 @@ Deno.serve(async (request) => {
 
     const body = await request.json();
     const amountNaira = Number(body.amount);
-    if (!Number.isFinite(amountNaira) || amountNaira < 100) {
+    if (!Number.isFinite(amountNaira) || amountNaira < 100) {  
       throw new Error("The minimum payment amount is ₦100.");
     }
 
@@ -43,7 +43,7 @@ Deno.serve(async (request) => {
       headers: {
         Authorization: `Bearer ${paystackSecret}`,
         "Content-Type": "application/json",
-      },
+      }, 
       body: JSON.stringify({
         email: authData.user.email,
         amount: amountKobo,
